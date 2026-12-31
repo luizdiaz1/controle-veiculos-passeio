@@ -4,9 +4,9 @@
  * das rodovias; o resto da tela fica neutro para os dados aparecerem.
  */
 html body[data-theme] {
-  --font-display: 'Hanken Grotesk', 'Segoe UI', sans-serif;
-  --font-body: 'Hanken Grotesk', 'Segoe UI', sans-serif;
-  --font-mono: 'Hanken Grotesk', 'Segoe UI', sans-serif;
+  --font-display: 'Open Sans', Arial, sans-serif;
+  --font-body: 'Open Sans', Arial, sans-serif;
+  --font-mono: 'Open Sans', Arial, sans-serif;
   --faixa: #0a5a40;
   --faixa-2: #0d6d4e;
   font-size: 15px;

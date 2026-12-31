@@ -83,9 +83,9 @@ const state = {
   theme: (() => {
     try {
       const saved = JSON.parse(localStorage.getItem(UI_THEME_KEY));
-      return saved === 'dark' ? 'dark' : 'light';
+      return saved === 'light' ? 'light' : 'dark';
     } catch {
-      return 'light';
+      return 'dark';
     }
   })(),
   sidebarCollapsed: (() => {
@@ -2233,7 +2233,7 @@ function movementRouteDisplayHtml(m) {
   const currentLine = current
     ? `<div class="route-current"><strong>Cliente atual:</strong> ${escapeHtml(routeStopLabel(current))}</div>`
     : `<div class="route-current"><strong>${m.status === 'finalizado' ? 'Rota finalizada' : 'Roteiro finalizado • aguardando devolução'}</strong></div>`;
-  const summary = `<div class="route-compact-meta"><span>${done} concluído(s)</span><span>${stops.length} cliente(s) na rota</span></div>`;
+  const summary = `<div class="route-compact-meta">${done} de ${stops.length} ${stops.length === 1 ? 'cliente visitado' : 'clientes visitados'}</div>`;
   const links = current ? routeStopRouteLinksHtml(current) : '';
   return `<div class="route-overview">${currentLine}${summary}${links ? `<span class="destination-table-links">${links}</span>` : ''}</div>`;
 }
@@ -3018,6 +3018,7 @@ function clockParts(d = new Date()) {
   setInterval(() => {
     const c = clockParts();
     qsa('[data-clock="time"]').forEach((el) => (el.textContent = c.time));
+    qsa('[data-clock="weekday"]').forEach((el) => (el.textContent = c.weekday));
     qsa('[data-clock="date"]').forEach((el) => (el.textContent = c.date));
     qsa('[data-clock="weekday"]').forEach((el) => (el.textContent = c.weekday));
   }, 20000);
@@ -3160,7 +3161,7 @@ async function expireSession() {
 }
 async function init() {
   applyUiPreferences();
-  app.innerHTML = `<div class="driver-shell"><div class="driver-card"><div class="driver-header"><div class="logo">${icon('route')}</div><h1>Carregando</h1><p>Preparando o Controle de Frota Comercial.</p></div></div></div>`;
+  app.innerHTML = `<div class="driver-shell"><div class="driver-card"><div class="driver-header"><div class="logo">${icon('car')}</div><h1>Carregando</h1><p>Preparando o Controle de Frota Comercial.</p></div></div></div>`;
   try {
     if (!hasSupabase) await DB.init(); // modo local: os usuários ficam no próprio navegador
     await restoreSession(); // valida a sessão no banco antes de carregar qualquer dado
@@ -3179,7 +3180,7 @@ function errorScreen(err) {
   try {
     console.error(err);
   } catch {}
-  return `<div class="driver-shell"><div class="driver-card"><div class="driver-header"><div class="logo">${icon('route')}</div><h1>Não foi possível abrir o sistema</h1><p>Não foi possível abrir o sistema agora. Verifique sua conexão e tente novamente em instantes.</p></div></div></div>`;
+  return `<div class="driver-shell"><div class="driver-card"><div class="driver-header"><div class="logo">${icon('car')}</div><h1>Não foi possível abrir o sistema</h1><p>Não foi possível abrir o sistema agora. Verifique sua conexão e tente novamente em instantes.</p></div></div></div>`;
 }
 
 function render() {
@@ -3198,7 +3199,7 @@ function renderMonitorLogin() {
     <main class="login-shell">
       <section class="login-card">
         <div class="driver-header">
-          <div class="logo">${icon('route')}</div>
+          <div class="logo">${icon('car')}</div>
           <h1>Primeiro acesso</h1>
           <p>Cadastre o administrador do sistema.</p>
         </div>
@@ -3214,7 +3215,7 @@ function renderMonitorLogin() {
     <main class="login-shell">
       <section class="login-card">
         <div class="driver-header">
-          <div class="logo">${icon('route')}</div>
+          <div class="logo">${icon('car')}</div>
           <h1>${isCondutorLogin ? 'Área do condutor' : 'Acesso do controle'}</h1>
           <p>${isCondutorLogin ? 'Entre com o e-mail e a senha fornecidos pelo administrador.' : 'Entre com seu usuário para abrir o painel de controle.'}</p>
         </div>
@@ -3507,7 +3508,7 @@ function renderCondutor() {
     <main class="driver-shell condutor-shell">
       <section class="driver-card">
         <div class="condutor-bar">
-          <div class="condutor-brand"><div class="logo">${icon('route')}</div><span>Área do condutor</span></div>
+          <div class="condutor-brand"><div class="logo">${icon('car')}</div><span>Área do condutor</span></div>
           <button class="btn ghost small" type="button" data-condutor-logout>${icon('logout')}<span>Sair</span></button>
         </div>
         <div class="condutor-ident">
@@ -3555,7 +3556,7 @@ function renderDriver() {
     <main class="driver-shell">
       <section class="driver-card">
         <div class="driver-header">
-          <div class="logo">${icon('route')}</div>
+          <div class="logo">${icon('car')}</div>
           <h1>Controle de Frota Comercial</h1>
           <p>Registre a retirada ou devolução antes da liberação da chave.</p>
         </div>
@@ -4249,26 +4250,10 @@ function renderMonitor() {
   const cu = currentUser();
   const user = cu.nome;
   app.innerHTML = `
-    <div class="app-shell ${state.sidebarCollapsed ? 'sidebar-collapsed' : ''}">
-      <header class="topbar">
-        <div class="topbar-left">
-          <button class="icon-btn nav-burger" type="button" data-nav-open aria-label="Abrir menu">${icon('menu')}</button>
-          <div class="brand">
-            <div class="logo">${icon('route')}</div>
-            <div class="brand-text"><h1>Controle de Frota Comercial</h1><p>Rotas <span class="crumb-sep">›</span> ${escapeHtml(TAB_LABELS[state.tab] || 'Início')}</p></div>
-          </div>
-        </div>
-        <div class="top-actions">
-          <button class="icon-btn top-icon" type="button" data-theme-toggle aria-label="${themeToggleLabel()}" title="${themeToggleLabel()}">${icon(state.theme === 'light' ? 'moon' : 'sun')}<span class="sr-label">${themeToggleLabel()}</span></button>
-          <button class="icon-btn top-icon bell" type="button" data-tab="ocorrencias" aria-label="Ocorrências abertas" title="Ocorrências abertas">${icon('bell')}${openOcc ? `<b class="bell-count">${openOcc > 99 ? '99+' : openOcc}</b>` : ''}</button>
-          ${can('write') ? `<button class="btn top-driver" type="button" onclick="setRoute('driver')">${icon('car')}<span>Tela do condutor</span></button>` : ''}
-          <div class="user-chip" title="${escapeHtml(user)}"><span class="avatar">${escapeHtml(userInitials(user))}</span><span class="user-meta"><b>${escapeHtml(user)}</b><small>${escapeHtml(cu.perfil || 'Administrador')}</small></span></div>
-          <button class="icon-btn top-icon" type="button" data-monitor-logout aria-label="Sair do controle" title="Sair do controle">${icon('logout')}</button>
-        </div>
-      </header>
-      ${!can('write') ? `<div class="readonly-note">${icon('shield')}<span>Modo somente leitura: seu perfil permite apenas consultar as informações.</span></div>` : ''}
-      <div class="layout">
-        ${sidebar()}
+    <div class="gg-app">
+      ${menuHtml(openOcc, user, cu.perfil)}
+      <div class="gg-corpo">
+        ${!can('write') ? `<div class="readonly-note">${icon('shield')}<span>Seu perfil permite apenas consultar as informações.</span></div>` : ''}
         <main class="main">${renderTab()}</main>
       </div>
       <div class="nav-scrim" data-nav-close></div>
@@ -4278,57 +4263,59 @@ function renderMonitor() {
   `;
   bindMonitor();
 }
-function sidebar() {
-  const groups = [
-    { items: [['painel', 'home', 'Início']] },
-    {
-      title: 'Operação',
-      items: [
+function menuHtml(ocorrenciasAbertas, usuario, perfil) {
+  const grupos = [
+    ['', [['painel', 'home', 'Início']]],
+    [
+      'Operação',
+      [
         ['movimentacoes', 'route', 'Rotas'],
         ['manutencao', 'wrench', 'Manutenção'],
-        ['dashboard', 'chart', 'Dashboard'],
+        ['ocorrencias', 'alert', 'Ocorrências'],
       ],
-    },
-    {
-      title: 'Frota',
-      items: [
+    ],
+    [
+      'Frota',
+      [
         ['veiculos', 'car', 'Veículos'],
         ['motoristas', 'user', 'Condutores'],
         ['clientes', 'pin', 'Clientes'],
       ],
-    },
-    {
-      title: 'Ocorrências',
-      items: [
-        ['ocorrencias', 'alert', 'Ocorrências'],
+    ],
+    [
+      'Consultas',
+      [
         ['historico', 'clock', 'Histórico'],
+        ['dashboard', 'chart', 'Uso da frota'],
+        ['relatorios', 'file', 'Relatórios'],
       ],
-    },
-    { title: 'Relatórios', items: [['relatorios', 'file', 'Relatórios']] },
-    ...(can('admin')
-      ? [
-          {
-            title: 'Administração',
-            items: [
-              ['usuarios', 'users', 'Usuários'],
-              ['auditoria', 'shield', 'Auditoria'],
-            ],
-          },
-        ]
-      : []),
+    ],
   ];
-  const openOcc = getMetrics().occurrences;
-  const btn = ([id, ico, label]) =>
-    `<button class="nav-btn ${state.tab === id ? 'active' : ''}" data-tab="${id}" title="${label}" ${state.tab === id ? 'aria-current="page"' : ''}><span class="nav-ico">${icon(ico)}</span><span class="nav-label">${label}</span>${id === 'ocorrencias' && openOcc ? `<span class="nav-count">${openOcc}</span>` : ''}</button>`;
-  return `<aside class="sidebar">
-    <div class="sidebar-head">
-      <button class="sidebar-toggle" type="button" data-toggle-sidebar aria-label="Alternar menu lateral" title="${state.sidebarCollapsed ? 'Expandir menu' : 'Recolher menu'}">${icon('menu')}</button>
-      <span class="sidebar-title">Menu</span>
-      <button class="icon-btn nav-close" type="button" data-nav-close aria-label="Fechar menu">${icon('x')}</button>
-    </div>
-    <nav class="sidebar-nav">
-      ${groups.map((g) => `<div class="nav-group">${g.title ? `<div class="nav-group-title">${g.title}</div>` : ''}${g.items.map(btn).join('')}</div>`).join('')}
+  if (can('admin'))
+    grupos.push([
+      'Administração',
+      [
+        ['usuarios', 'users', 'Usuários'],
+        ['auditoria', 'shield', 'Auditoria'],
+      ],
+    ]);
+  const itemHtml = ([id, ico, nome]) => {
+    const ativo = state.tab === id;
+    const aviso = id === 'ocorrencias' && ocorrenciasAbertas ? `<b>${ocorrenciasAbertas}</b>` : '';
+    return `<button type="button" class="mn-item ${ativo ? 'ativo' : ''}" data-tab="${id}" ${ativo ? 'aria-current="page"' : ''}>${icon(ico)}<span>${nome}</span>${aviso}</button>`;
+  };
+  return `<aside class="menu-lateral">
+    <div class="mn-marca"><i>${icon('car')}</i><p><b>Passeio</b><span>Frota comercial</span></p></div>
+    <button class="gg-icone mn-fechar" type="button" data-nav-close aria-label="Fechar menu">${icon('x')}</button>
+    <nav aria-label="Navegação principal">
+      ${grupos.map(([nome, itens]) => `<div class="mn-grupo">${nome ? `<h2>${nome}</h2>` : ''}${itens.map(itemHtml).join('')}</div>`).join('')}
     </nav>
+    <div class="mn-conta">
+      <p><b>${escapeHtml(usuario)}</b><span>${escapeHtml(perfil || 'Administrador')}</span></p>
+      <button class="gg-icone" type="button" data-theme-toggle aria-label="${themeToggleLabel()}" title="${themeToggleLabel()}">${icon(state.theme === 'light' ? 'moon' : 'sun')}</button>
+      <button class="gg-icone" type="button" data-monitor-logout aria-label="Sair do controle" title="Sair do controle">${icon('logout')}</button>
+    </div>
+    <div data-selo></div>
   </aside>`;
 }
 function bottomNav() {
@@ -4338,7 +4325,7 @@ function bottomNav() {
     ['movimentacoes', 'route', 'Rotas'],
     ['ocorrencias', 'alert', 'Ocorrências'],
   ];
-  return `<nav class="bottom-nav" aria-label="Navegação principal">
+  return `<nav class="bottom-nav" aria-label="Atalhos">
     ${items.map(([id, ico, label]) => `<button type="button" class="bn-item ${state.tab === id ? 'active' : ''}" data-tab="${id}">${icon(ico)}<span>${label}</span></button>`).join('')}
     <button type="button" class="bn-item" data-nav-open>${icon('more')}<span>Mais</span></button>
   </nav>`;
@@ -4359,8 +4346,21 @@ function renderTab() {
   if (state.tab === 'auditoria') return can('admin') ? tabAudit() : tabDashboard();
   return tabDashboard();
 }
+// No celular cada linha vira um bloco, com o nome da coluna acima do valor
+function rotularTabelas() {
+  qsa('.gg-app .panel table:not(.dtable, .em-blocos)').forEach((tabela) => {
+    const titulos = qsa('thead th', tabela).map((th) => th.textContent.trim());
+    if (!titulos.length) return;
+    tabela.classList.add('em-blocos');
+    qsa('tbody tr', tabela).forEach((linha) =>
+      [...linha.cells].forEach((celula, i) => (celula.dataset.rotulo = titulos[i] || '')),
+    );
+  });
+}
+new MutationObserver(rotularTabelas).observe(app, { childList: true, subtree: true });
+
 function hero(title, subtitle, actions = '') {
-  return `<section class="hero"><div><h2>${title}</h2><p>${subtitle}</p></div><div class="panel-actions">${actions}</div></section>`;
+  return `<section class="hero"><div><h1>${title}</h1>${subtitle ? `<p>${subtitle}</p>` : ''}</div><div class="panel-actions">${actions}</div></section>`;
 }
 function metricsHtml() {
   const m = getMetrics();
@@ -4434,13 +4434,12 @@ function tabExecutiveDashboard() {
   const periodoLabel =
     state.dashboardFilters.periodo === '0' ? 'todo o histórico' : `${state.dashboardFilters.periodo} dias`;
   return `
-    ${hero('Dashboard', 'Visão resumida para acompanhar uso, disponibilidade, pendências, clientes atendidos e ocorrências.', `<select class="dashboard-period" data-dashboard-period><option value="7" ${state.dashboardFilters.periodo === '7' ? 'selected' : ''}>7 dias</option><option value="30" ${state.dashboardFilters.periodo === '30' ? 'selected' : ''}>30 dias</option><option value="90" ${state.dashboardFilters.periodo === '90' ? 'selected' : ''}>90 dias</option><option value="0" ${state.dashboardFilters.periodo === '0' ? 'selected' : ''}>Todo histórico</option></select><button class="btn primary" data-export-report-pdf>Gerar PDF</button>`)}
+    ${hero('Uso da frota', 'Quanto cada carro roda e quem mais usa.', `<select class="dashboard-period" data-dashboard-period><option value="7" ${state.dashboardFilters.periodo === '7' ? 'selected' : ''}>7 dias</option><option value="30" ${state.dashboardFilters.periodo === '30' ? 'selected' : ''}>30 dias</option><option value="90" ${state.dashboardFilters.periodo === '90' ? 'selected' : ''}>90 dias</option><option value="0" ${state.dashboardFilters.periodo === '0' ? 'selected' : ''}>Todo histórico</option></select><button class="btn primary" data-export-report-pdf>Gerar PDF</button>`)}
     <div class="grid-cards report-grid">
       <div class="metric"><small>Usos no período</small><strong>${stats.total}</strong><div class="hint">${escapeHtml(periodoLabel)}</div></div>
       <div class="metric"><small>Veículos em uso</small><strong>${state.movements.filter((m) => m.status === 'em_uso').length}</strong><div class="hint">neste momento</div></div>
       <div class="metric"><small>Tempo médio</small><strong>${formatDuration(avg)}</strong><div class="hint">usos concluídos</div></div>
-      <div class="metric"><small>Clientes em atendimento</small><strong>${(state.routeStops || []).filter((s) => s.status === 'pendente').length}</strong><div class="hint">clientes atuais nas rotas</div></div>
-      <div class="metric"><small>Pendências</small><strong>${stats.ocorrenciasAbertas + stats.pendentes}</strong><div class="hint">uso e ocorrência</div></div>
+            <div class="metric"><small>Pendências</small><strong>${stats.ocorrenciasAbertas + stats.pendentes}</strong><div class="hint">uso e ocorrência</div></div>
     </div>
     <div class="split report-split">
       ${barChartHtml('Usos por dia', 'Quantidade de saídas nos últimos 14 dias.', usoPorDia)}
@@ -4497,7 +4496,7 @@ function maintListHtml() {
   if (!state.maintenances.length)
     return `<div class="empty">Nenhuma manutenção registrada ainda.${can('write') ? ' Use “Registrar manutenção” para começar.' : ''}</div>`;
   if (!rows.length) return `<div class="empty">Nenhuma manutenção corresponde aos filtros.</div>`;
-  return `<div class="table-wrap dtable-wrap"><table class="dtable maint-table"><thead><tr><th>Data</th><th>Placa</th><th>Veículo</th><th>Tipo</th><th>Motivo</th><th>Status</th><th>Responsável</th><th>Previsão</th><th>Conclusão</th><th>Observações</th><th class="th-actions">Ações</th></tr></thead><tbody>
+  return `<div class="table-wrap dtable-wrap"><table class="dtable maint-table"><thead><tr><th>Data</th><th>Placa</th><th>Veículo</th><th>Tipo</th><th>Motivo</th><th>Status</th><th>Responsável</th><th>Previsão</th><th>Conclusão</th><th class="th-actions">Ações</th></tr></thead><tbody>
     ${rows
       .map(
         (m) => `<tr>
@@ -4510,7 +4509,6 @@ function maintListHtml() {
       <td data-label="Responsável">${escapeHtml(m.responsavel || '—')}</td>
       <td data-label="Previsão">${dateOnlyBR(m.previsao_conclusao)}</td>
       <td data-label="Conclusão">${dateOnlyBR(m.data_conclusao)}</td>
-      <td data-label="Observações" class="cell-wrap cell-obs">${escapeHtml(m.observacao || '—')}</td>
       <td data-label="Ações" class="td-actions"><div class="row-actions"><button class="icon-btn" data-maint-open="${m.id}">Detalhes</button>${can('write') ? `<button class="icon-btn" data-maint-edit="${m.id}">Editar</button>` : ''}</div></td>
     </tr>`,
       )
@@ -4527,11 +4525,11 @@ function tabMaintenance() {
     `<option value="${escapeHtml(v)}" ${cur === v ? 'selected' : ''}>${escapeHtml(label)}</option>`;
   const tipos = [...new Set([...MAINT_TIPOS, ...list.map((m) => m.tipo).filter(Boolean)])];
   return `
-    ${hero('Manutenção', 'Acompanhe as manutenções da frota: o que está agendado, em andamento ou concluído.', can('write') ? `<button class="btn primary" data-new-maint>${icon('plus')}Registrar manutenção</button>` : '')}
+    ${hero('Manutenção', 'Serviços agendados, em andamento e concluídos.', can('write') ? `<button class="btn primary" data-new-maint>${icon('plus')}Registrar manutenção</button>` : '')}
     <div class="grid-cards kpi-grid">
       ${kpiCard({ icon: 'clock', tone: 'yellow', label: 'Agendadas', value: count('agendada'), sub: 'ainda não iniciadas' })}
       ${kpiCard({ icon: 'wrench', tone: 'blue', label: 'Em andamento', value: count('em_andamento'), sub: 'na oficina agora' })}
-      ${kpiCard({ icon: 'alert', tone: late ? 'red' : 'orange', label: 'Aguardando / atrasadas', value: count('aguardando_peca') + late, sub: `${count('aguardando_peca')} aguardando peça • ${late} atrasadas` })}
+      ${kpiCard({ icon: 'alert', tone: late ? 'red' : 'orange', label: 'Paradas', value: count('aguardando_peca') + late, sub: `aguardando peça ou atrasadas` })}
       ${kpiCard({ icon: 'check', tone: 'green', label: 'Concluídas', value: count('concluida'), sub: 'no histórico' })}
     </div>
     <section class="panel">
@@ -4679,7 +4677,7 @@ function usersListHtml() {
 function tabUsers() {
   const n = (state.users || []).length;
   return `
-    ${hero('Usuários', 'Gerencie quem acessa o controle e qual perfil cada pessoa possui.', `<button class="btn primary" data-new-user>${icon('plus')}Novo usuário</button>`)}
+    ${hero('Usuários', 'Quem acessa o sistema e com qual perfil.', `<button class="btn primary" data-new-user>${icon('plus')}Novo usuário</button>`)}
     <div class="notice perfil-note"><b>Perfis:</b> Administrador (acesso total, usuários e auditoria) • Gestor (registra e altera, mas não exclui) • Visualizador (somente consulta, sem editar nada) • Condutor (acessa somente a área do condutor, com as próprias rotas).</div>
     <section class="panel">
       <div class="filters-bar"><label class="dash-search">${icon('search')}<input type="search" data-user-search placeholder="Buscar nome ou e-mail…" value="${escapeHtml(state.userSearch)}" aria-label="Buscar usuário"></label><span class="list-count inline">${n} ${n === 1 ? 'usuário' : 'usuários'}</span></div>
@@ -4807,7 +4805,7 @@ function tabAudit() {
   const opt = (list, cur, all) =>
     `<option value="todos">${all}</option>${list.map((v) => `<option value="${escapeHtml(v)}" ${cur === v ? 'selected' : ''}>${escapeHtml(v)}</option>`).join('')}`;
   return `
-    ${hero('Auditoria', 'Veja quem fez cada ação no sistema, quando e o que foi alterado.', '')}
+    ${hero('Auditoria', 'Quem alterou o quê, e quando.', '')}
     <section class="panel">
       <div class="filters-bar">
         <label class="dash-search">${icon('search')}<input type="search" name="search" data-audit-filter placeholder="Buscar usuário, ação, registro…" value="${escapeHtml(f.search)}" aria-label="Buscar na auditoria"></label>
@@ -4823,7 +4821,7 @@ function tabAudit() {
 }
 
 function tabDrivers() {
-  return `${hero('Condutores', 'Cadastro dos condutores autorizados a usar a frota comercial.', `<button class="btn primary" data-new-driver>Cadastrar condutor</button>`)}<section class="panel">${driversTable()}</section>`;
+  return `${hero('Condutores', 'Pessoas autorizadas a usar os carros.', `<button class="btn primary" data-new-driver>Cadastrar condutor</button>`)}<section class="panel">${driversTable()}</section>`;
 }
 function driversTable() {
   const rows = state.drivers || [];
@@ -4832,7 +4830,7 @@ function driversTable() {
   return `<div class="table-wrap"><table><thead><tr><th>Nome</th><th>Matrícula</th><th>Setor</th><th>Telefone</th><th>Status</th><th>Observação</th><th>Ações</th></tr></thead><tbody>${rows.map((d) => `<tr><td><strong>${escapeHtml(d.nome || '—')}</strong></td><td>${escapeHtml(d.matricula || '—')}</td><td>${escapeHtml(d.setor || '—')}</td><td>${escapeHtml(d.telefone || '—')}</td><td>${statusBadge(d.status || 'ativo')}</td><td>${escapeHtml(d.observacao || '—')}</td><td><div class="row-actions"><button class="icon-btn" data-edit-driver="${d.id}">Editar</button><button class="icon-btn" data-delete-driver="${d.id}">Excluir</button></div></td></tr>`).join('')}</tbody></table></div>`;
 }
 function tabClients() {
-  return `${hero('Clientes', 'Cadastre clientes e pontos de atendimento para facilitar a rota do condutor.', `<button class="btn primary" data-new-client>Cadastrar cliente</button>`)}<section class="panel">${clientsTable()}</section>`;
+  return `${hero('Clientes', 'Endereços usados nas rotas.', `<button class="btn primary" data-new-client>Cadastrar cliente</button>`)}<section class="panel">${clientsTable()}</section>`;
 }
 function clientsTable() {
   const rows = state.clients || [];
@@ -4840,268 +4838,145 @@ function clientsTable() {
   return `<div class="table-wrap"><table><thead><tr><th>Cliente</th><th>Endereço / ponto</th><th>Telefone</th><th>Status</th><th>Rotas</th><th>Ações</th></tr></thead><tbody>${rows.map((c) => `<tr><td><strong>${escapeHtml(c.nome || '—')}</strong></td><td>${escapeHtml(c.endereco || '—')}<br><span class="destination-table-links">${routeLinkHtml('waze', 'Waze', c.endereco || c.nome, c.lat, c.lng)} ${routeLinkHtml('maps', 'Mapa', c.endereco || c.nome, c.lat, c.lng)}</span></td><td>${escapeHtml(c.telefone || '—')}</td><td>${statusBadge(c.status || 'ativo')}</td><td>${(state.routeStops || []).filter((s) => s.cliente_id === c.id || s.cliente_nome === c.nome).length}</td><td><div class="row-actions"><button class="icon-btn" data-edit-client="${c.id}">Editar</button><button class="icon-btn" data-delete-client="${c.id}">Excluir</button></div></td></tr>`).join('')}</tbody></table></div>`;
 }
 
+function fotoCarroHtml(modelo) {
+  const foto = window.fotoDoModelo(modelo);
+  return foto
+    ? `<img class="gg-foto" src="${escapeHtml(foto.url)}" alt="" loading="lazy" style="object-position:${foto.posicao}">`
+    : `<span class="gg-foto">${icon('car')}</span>`;
+}
+function visitasHtml(m) {
+  const paradas = (state.routeStops || [])
+    .filter((s) => s.movimento_id === m.id)
+    .sort((a, b) => (a.ordem || 0) - (b.ordem || 0));
+  if (!paradas.length) return escapeHtml(m.cliente_nome || 'Rota sem cliente informado');
+  const feitas = paradas.filter((s) => s.status !== 'pendente').length;
+  const proxima = paradas.find((s) => s.status === 'pendente');
+  if (!proxima) return `${feitas} ${feitas === 1 ? 'cliente visitado' : 'clientes visitados'}, sem próximo destino`;
+  return `Indo para ${escapeHtml(proxima.cliente_nome)}${feitas ? `, ${feitas} já ${feitas === 1 ? 'visitado' : 'visitados'}` : ''}`;
+}
+function linhaCarroHtml({ modelo, titulo, detalhe, nota, acoes }) {
+  return `<li>
+    ${fotoCarroHtml(modelo)}
+    <div class="cr-texto"><b>${titulo}</b><span>${detalhe}</span></div>
+    <div class="cr-nota">${nota}</div>
+    <div class="cr-acoes">${acoes}</div>
+  </li>`;
+}
+function carrosNaRuaHtml(abertos) {
+  if (!abertos.length) return '<p class="gg-vazio">Nenhum carro na rua. As saídas registradas aparecem aqui.</p>';
+  return `<ul class="cr-lista">${abertos
+    .map((m) => {
+      const minutos = Math.max(0, Math.round((Date.now() - new Date(m.saida_at)) / 60000));
+      return linhaCarroHtml({
+        modelo: m.modelo,
+        titulo: escapeHtml(m.motorista || 'Sem condutor'),
+        detalhe: `${escapeHtml(m.modelo || '')}, ${escapeHtml(m.placa)}`,
+        nota: `<b>${visitasHtml(m)}</b><span>Saiu às ${timeBR(m.saida_at)}, há ${formatDuration(minutos)}</span>`,
+        acoes: `<button type="button" class="btn quieto" data-route-details="${m.id}">Ver rota</button>${can('write') ? `<button type="button" class="btn" data-return-manual="${m.id}">Registrar entrega</button>` : ''}`,
+      });
+    })
+    .join('')}</ul>`;
+}
+function carrosNaGaragemHtml(veiculos) {
+  const parados = veiculos
+    .map((v) => ({ v, livre: vehicleStatus(v) === 'disponivel' }))
+    .filter(({ v }) => vehicleStatus(v) !== 'em_uso')
+    .sort((a, b) => b.livre - a.livre);
+  return `<ul class="cr-lista curta">${parados
+    .map(({ v, livre }) => {
+      const servico = (state.maintenances || []).find((m) => m.veiculo_id === v.id && MAINT_ACTIVE.includes(m.status));
+      const volta = servico?.previsao_conclusao ? `, volta ${dateOnlyBR(servico.previsao_conclusao)}` : '';
+      return linhaCarroHtml({
+        modelo: v.modelo,
+        titulo: escapeHtml(v.modelo),
+        detalhe: escapeHtml(v.placa),
+        nota: livre ? '' : `<b class="na-oficina">Em manutenção</b><span>${escapeHtml(servico?.tipo || 'Serviço')}${volta}</span>`,
+        acoes: livre && can('write') ? `<button type="button" class="btn quieto" data-open-manual="${v.id}">Registrar saída</button>` : '',
+      });
+    })
+    .join('')}</ul>`;
+}
+function paraResolver() {
+  const itens = (state.occurrences || [])
+    .filter((o) => (o.status || 'aberta') !== 'resolvida')
+    .map((o) => ({
+      titulo: o.tipo || 'Ocorrência',
+      detalhe: [o.placa, o.motorista].filter(Boolean).join(', '),
+      nota: `Prioridade ${{ alta: 'alta', baixa: 'baixa' }[o.prioridade] || 'média'}`,
+      peso: { alta: 0, baixa: 3 }[o.prioridade] ?? 2,
+      tab: 'ocorrencias',
+    }));
+  (state.maintenances || [])
+    .filter((m) => MAINT_ACTIVE.includes(m.status) || m.status === 'agendada')
+    .forEach((m) => {
+      const atrasada = maintIsLate(m);
+      const data = m.previsao_conclusao ? dateOnlyBR(m.previsao_conclusao) : '';
+      itens.push({
+        titulo: `Manutenção: ${m.tipo || 'serviço'}`,
+        detalhe: [m.placa, m.modelo].filter(Boolean).join(', '),
+        nota: atrasada ? 'Atrasada' : m.status === 'agendada' ? `Agendada ${data}` : `Previsão ${data || 'a definir'}`,
+        peso: atrasada ? 0 : 1,
+        tab: 'manutencao',
+      });
+    });
+  return itens.sort((a, b) => a.peso - b.peso);
+}
+
 function tabDashboard() {
-  const vehicles = state.vehicles || [];
-  const total = vehicles.length;
-  const open = state.movements.filter((m) => m.status === 'em_uso');
-  const maint = state.maintenances || [];
-  const occOpen = (state.occurrences || []).filter((o) => (o.status || 'aberta') !== 'resolvida');
-  const isFine = (o) =>
-    String(o.tipo || '')
-      .toLowerCase()
-      .startsWith('multa');
-  const finesOpen = occOpen.filter(isFine);
-  const finesDone = (state.occurrences || []).filter((o) => isFine(o) && (o.status || 'aberta') === 'resolvida').length;
-  const occOther = occOpen.filter((o) => !isFine(o));
-  const occHigh = occOther.filter((o) => String(o.prioridade || '').toLowerCase() === 'alta').length;
-
-  // Situação da frota (reaproveita a mesma regra do resto do sistema)
-  const counts = { em_uso: 0, disponivel: 0, manutencao: 0, ocorrencia: 0 };
-  vehicles.forEach((v) => {
-    const st = vehicleStatus(v);
-    counts[st in counts ? st : 'ocorrencia'] += 1;
-  });
-  const pct = (n) => (total ? Math.round((n / total) * 100) : 0);
-
-  // Manutenções
-  const mCount = (st) => maint.filter((m) => m.status === st).length;
-  const mLate = maint.filter(maintIsLate);
-  const d30 = new Date();
-  d30.setDate(d30.getDate() - 30);
-  const cut30 = `${d30.getFullYear()}-${String(d30.getMonth() + 1).padStart(2, '0')}-${String(d30.getDate()).padStart(2, '0')}`;
-  const mDoneRecent = maint.filter(
-    (m) => m.status === 'concluida' && String(m.data_conclusao || m.data || '') >= cut30,
-  ).length;
-  const mActive = maint
-    .filter((m) => ['em_andamento', 'aguardando_peca', 'agendada'].includes(m.status))
-    .sort((a, b) => String(a.previsao_conclusao || '9999').localeCompare(String(b.previsao_conclusao || '9999')))
-    .slice(0, 3);
-
-  // Atenção / pendências (tudo calculado dos dados já carregados)
-  const attention = [];
-  if (finesOpen.length)
-    attention.push({
-      tone: 'red',
-      icon: 'alert',
-      text: `${finesOpen.length} ${finesOpen.length === 1 ? 'multa informada em aberto' : 'multas informadas em aberto'}`,
-      tab: 'ocorrencias',
-      cta: 'Ver ocorrências',
-    });
-  if (occOther.length)
-    attention.push({
-      tone: occHigh ? 'red' : 'orange',
-      icon: 'alert',
-      text: `${occOther.length} ${occOther.length === 1 ? 'ocorrência aberta' : 'ocorrências abertas'}${occHigh ? ` • ${occHigh} de prioridade alta` : ''}`,
-      tab: 'ocorrencias',
-      cta: 'Ver ocorrências',
-    });
-  if (mLate.length)
-    attention.push({
-      tone: 'red',
-      icon: 'clock',
-      text: `${mLate.length} ${mLate.length === 1 ? 'manutenção atrasada' : 'manutenções atrasadas'}`,
-      tab: 'manutencao',
-      cta: 'Ver manutenção',
-    });
-  if (mCount('aguardando_peca'))
-    attention.push({
-      tone: 'orange',
-      icon: 'wrench',
-      text: `${mCount('aguardando_peca')} ${mCount('aguardando_peca') === 1 ? 'manutenção aguardando peça' : 'manutenções aguardando peça'}`,
-      tab: 'manutencao',
-      cta: 'Ver manutenção',
-    });
-  if (counts.manutencao)
-    attention.push({
-      tone: 'blue',
-      icon: 'wrench',
-      text: `${counts.manutencao} ${counts.manutencao === 1 ? 'veículo em manutenção' : 'veículos em manutenção'}`,
-      tab: 'manutencao',
-      cta: 'Ver manutenção',
-    });
-  const pendencias = finesOpen.length + occOther.length + mLate.length + mCount('aguardando_peca');
-
-  // Desempenho: só o que existe de verdade (usos, tempo, condutores, frota utilizada)
-  const t = (ms) => ms.saida_at || ms.created_at || '';
-  const now = Date.now(),
-    DAY = 86400000;
-  const cur = state.movements.filter((x) => {
-    const d = new Date(t(x)).getTime();
-    return d && now - d <= 30 * DAY;
-  });
-  const prev = state.movements.filter((x) => {
-    const d = new Date(t(x)).getTime();
-    return d && now - d > 30 * DAY && now - d <= 60 * DAY;
-  });
-  const delta = prev.length ? Math.round(((cur.length - prev.length) / prev.length) * 100) : null;
-  const durations = cur.map((x) => usageMinutes(x, false)).filter((v) => Number.isFinite(v));
-  const avg = durations.length ? Math.round(durations.reduce((a, b) => a + b, 0) / durations.length) : null;
-  const usedPlates = new Set(cur.map((x) => normalizePlate(x.placa)).filter(Boolean)).size;
-  const drivers30 = new Set(cur.map((x) => normalizeTextKey(x.motorista)).filter((v) => v !== '—')).size;
-
-  const c = clockParts();
-  const df = state.dashFilters || (state.dashFilters = { search: '', modelo: 'todos' });
-  const models = [...new Set(open.map((x) => String(x.modelo || '').trim()).filter(Boolean))].sort();
-  const seg = [
-    ['Em rota', counts.em_uso, 'var(--c-green)'],
-    ['Disponível', counts.disponivel, 'var(--c-blue)'],
-    ['Manutenção', counts.manutencao, 'var(--c-orange)'],
-    ['Ocorrência / outros', counts.ocorrencia, 'var(--c-red)'],
-  ];
-  let acc = 0;
-  const stops = total
-    ? seg
-        .filter((x) => x[1] > 0)
-        .map(([, n, color]) => {
-          const from = (acc / total) * 100;
-          acc += n;
-          return `${color} ${from}% ${(acc / total) * 100}%`;
-        })
-    : [];
-  const donut = stops.length ? `conic-gradient(${stops.join(',')})` : 'conic-gradient(var(--line-strong) 0 100%)';
-
-  const lastMoves = state.movements.slice(0, 6).map((x) => {
-    const done = x.status === 'finalizado';
-    const when = done ? x.chegada_at || x.saida_at || x.created_at : x.saida_at || x.created_at;
-    return {
-      x,
-      acao: done ? 'Retorno' : 'Saída de rota',
-      when,
-      chip: done ? '<span class="status signed">Finalizado</span>' : '<span class="status inuse">Em rota</span>',
-    };
-  });
-  const canWrite = can('write');
+  const veiculos = state.vehicles || [];
+  const naRua = state.movements.filter((m) => m.status === 'em_uso');
+  const quantos = (situacao) => veiculos.filter((v) => vehicleStatus(v) === situacao).length;
+  const pendencias = paraResolver();
+  const ocorrencias = getMetrics().occurrences;
+  const urgentes = pendencias.filter((p) => p.tab === 'ocorrencias' && !p.peso).length;
+  const parados = quantos('manutencao');
+  const acoes = can('write')
+    ? `<details class="mais-acoes"><summary class="btn">Mais ações</summary><div>
+        <button type="button" data-new-occurrence>Registrar ocorrência</button>
+        <button type="button" data-new-maint>Registrar manutenção</button>
+        <button type="button" onclick="setRoute('driver')">Abrir tela do condutor</button>
+      </div></details>
+      <button class="btn primary" type="button" data-open-manual>Registrar saída</button>`
+    : '';
 
   return `
-    <section class="welcome compact">
-      <div class="welcome-text">
-        <h2>Olá, ${escapeHtml(firstName(currentUser().nome))}!</h2>
-        <p>Aqui está o resumo da sua frota hoje.</p>
-      </div>
-      <div class="welcome-meta">
-        <div class="wm-item">${icon('calendar')}<div><b data-clock="date">${escapeHtml(c.date)}</b><small data-clock="weekday">${escapeHtml(c.weekday)}</small></div></div>
-        <div class="wm-item">${icon('clock')}<div><b data-clock="time">${escapeHtml(c.time)}</b><small>Horário do sistema</small></div></div>
-      </div>
-      <span class="welcome-car" aria-hidden="true">${icon('car')}</span>
-    </section>
-
-    <div class="grid-cards kpi-grid dash-kpis">
-      ${kpiCard({ icon: 'check', tone: 'green', label: 'Veículos disponíveis', value: counts.disponivel, sub: `de ${total} veículos`, chip: total ? `${pct(counts.disponivel)}% da frota` : '', tab: 'veiculos' })}
-      ${kpiCard({ icon: 'route', tone: 'blue', label: 'Em uso', value: open.length, sub: 'veículos em operação', chip: total ? `${pct(open.length)}% da frota` : '', tab: 'movimentacoes' })}
-      ${kpiCard({ icon: 'wrench', tone: counts.manutencao ? 'orange' : 'slate', label: 'Em manutenção', value: counts.manutencao, sub: counts.manutencao === 1 ? 'veículo' : 'veículos', chip: mLate.length ? `${mLate.length} atrasada${mLate.length > 1 ? 's' : ''}` : '', tab: 'manutencao' })}
-      ${kpiCard({ icon: pendencias ? 'alert' : 'check', tone: pendencias ? (finesOpen.length || occHigh || mLate.length ? 'red' : 'orange') : 'green', label: 'Pendências', value: pendencias, sub: pendencias ? 'itens que precisam de atenção' : 'tudo em ordem', chip: pendencias ? 'Requer ação' : 'Em dia', emph: Boolean(pendencias) })}
+    ${hero('Início', '', acoes)}
+    <div class="grid-cards">
+      ${kpiCard({ icon: 'car', label: 'Na rua', value: naRua.length, sub: `de ${veiculos.length} veículos`, tab: 'movimentacoes' })}
+      ${kpiCard({ icon: 'check', label: 'Disponíveis', value: quantos('disponivel'), sub: 'prontos para sair', tab: 'veiculos' })}
+      ${kpiCard({ icon: 'wrench', label: 'Em manutenção', value: parados, sub: parados === 1 ? 'veículo parado' : 'veículos parados', tab: 'manutencao' })}
+      ${kpiCard({ icon: 'alert', label: 'Ocorrências abertas', value: ocorrencias, sub: urgentes ? `${urgentes} de prioridade alta` : 'nenhuma urgente', tab: 'ocorrencias' })}
     </div>
 
-    ${
-      canWrite
-        ? `<div class="quick-actions" aria-label="Ações rápidas"><span class="qa-label">Ações rápidas</span>
-      <button class="btn primary" type="button" data-open-manual>${icon('route')}Registrar saída</button>
-      <button class="btn" type="button" data-new-maint>${icon('wrench')}Registrar manutenção</button>
-      <button class="btn" type="button" data-new-vehicle>${icon('car')}Cadastrar veículo</button>
-      <button class="btn" type="button" data-new-occurrence>${icon('alert')}Registrar ocorrência</button>
-    </div>`
-        : ''
-    }
+    <section class="panel">
+      <div class="panel-title"><h3>Na rua agora</h3></div>
+      ${carrosNaRuaHtml(naRua)}
+    </section>
 
-    <div class="dash-grid">
-      <section class="panel dash-perf">
-        <div class="panel-head"><div class="panel-title"><h3>Desempenho da frota</h3><p>Últimos 30 dias.</p></div></div>
-        <div class="perf-grid">
-          <div class="perf"><span class="perf-ico tone-blue">${icon('route')}</span><strong>${cur.length}</strong><small>usos registrados</small>${delta !== null ? `<em class="delta ${delta >= 0 ? 'up' : 'down'}">${delta >= 0 ? '↑' : '↓'} ${Math.abs(delta)}% vs. 30 dias anteriores</em>` : ''}</div>
-          <div class="perf"><span class="perf-ico tone-green">${icon('car')}</span><strong>${usedPlates}<span class="perf-of"> / ${total}</span></strong><small>veículos utilizados</small></div>
-          <div class="perf"><span class="perf-ico tone-yellow">${icon('clock')}</span><strong>${escapeHtml(formatDuration(avg))}</strong><small>tempo médio de uso</small></div>
-          <div class="perf"><span class="perf-ico tone-blue">${icon('user')}</span><strong>${drivers30}</strong><small>condutores ativos</small></div>
-        </div>
+    <div class="in-dupla">
+      <section class="panel">
+        <div class="panel-title"><h3>Na garagem</h3></div>
+        ${carrosNaGaragemHtml(veiculos)}
       </section>
-
-      <section class="panel dash-status">
-        <div class="panel-head"><div class="panel-title"><h3>Status da frota</h3><p>${total} ${total === 1 ? 'veículo cadastrado' : 'veículos cadastrados'}.</p></div></div>
+      <section class="panel">
+        <div class="panel-title"><h3>Para resolver</h3></div>
         ${
-          total
-            ? `<div class="donut-wrap">
-          <div class="donut" style="background:${donut}" role="img" aria-label="Distribuição da frota por status"><div class="donut-hole"><strong>${total}</strong><small>total</small></div></div>
-          <ul class="donut-legend">${seg.map(([label, n, color]) => `<li><i style="background:${color}"></i><span>${label}</span><b>${n}</b><em>${pct(n)}%</em></li>`).join('')}</ul>
-        </div>`
-            : `<div class="empty">Nenhum veículo cadastrado.</div>`
-        }
-      </section>
-
-      <section class="panel dash-open">
-        <div class="panel-head dash-head">
-          <div class="panel-title"><h3>Veículos em uso agora</h3><p>Saiba quais veículos estão em operação no momento.</p></div>
-          <div class="dash-filters">
-            ${open.length > 6 ? `<label class="dash-search">${icon('search')}<input type="search" data-dash-search placeholder="Buscar placa, modelo, condutor…" value="${escapeHtml(df.search)}" aria-label="Buscar veículo em uso"></label>` : ''}
-            <button type="button" class="link-btn" data-tab="movimentacoes">Ver todos ${icon('arrow')}</button>
-          </div>
-        </div>
-        ${
-          open.length
-            ? `<div class="table-wrap dtable-wrap"><table class="dtable"><thead><tr><th>Placa</th><th>Modelo</th><th>Condutor</th><th>Saída</th><th>Status</th><th class="th-actions">Ações</th></tr></thead><tbody>
-          ${open
-            .map(
-              (
-                x,
-              ) => `<tr data-dash-row data-filter-text="${escapeHtml(`${x.placa} ${x.modelo} ${x.motorista}`.toLowerCase())}">
-            <td data-label="Placa"><span class="plate-cell">${icon('car')}<strong>${escapeHtml(x.placa)}</strong></span></td>
-            <td data-label="Modelo">${escapeHtml(x.modelo || '—')}</td>
-            <td data-label="Condutor">${escapeHtml(x.motorista || '—')}</td>
-            <td data-label="Saída">${escapeHtml(timeBR(x.saida_at))}</td>
-            <td data-label="Status"><span class="status inuse">Em rota</span></td>
-            <td data-label="Ações" class="td-actions"><div class="row-actions"><button class="icon-btn" data-route-details="${x.id}">Detalhes</button><button class="icon-btn" data-return-manual="${x.id}">Registrar entrega</button></div></td>
-          </tr>`,
-            )
-            .join('')}
-        </tbody></table><div class="empty dash-empty" hidden>Nenhum veículo corresponde à busca.</div></div>`
-            : `<div class="empty">Quando um condutor registrar uma saída, o veículo aparece aqui.</div>`
-        }
-      </section>
-
-      <section class="panel dash-attn ${pendencias ? 'has-alert' : ''}">
-        <div class="panel-head"><div class="panel-title"><h3>Requer atenção</h3><p>O que precisa de ação agora.</p></div></div>
-        ${
-          attention.length
-            ? `<div class="attn-list">${attention.map((a) => `<button type="button" class="attn-item tone-${a.tone}" data-tab="${a.tab}"><span class="attn-ico">${icon(a.icon)}</span><span class="attn-text">${escapeHtml(a.text)}<small>${a.cta}</small></span>${icon('chevron')}</button>`).join('')}</div>`
-            : `<div class="all-good">${icon('check')}<div><b>Está tudo em ordem.</b><small>Nenhuma pendência no momento.</small></div></div>`
-        }
-      </section>
-
-      <section class="panel dash-maint">
-        <div class="panel-head"><div class="panel-title"><h3>Manutenções</h3><p>Resumo do módulo.</p></div><button type="button" class="link-btn" data-tab="manutencao">Ver manutenção ${icon('arrow')}</button></div>
-        <div class="mini-stats">
-          <div><strong class="t-blue">${mCount('em_andamento')}</strong><small>em andamento</small></div>
-          <div><strong class="t-yellow">${mCount('agendada')}</strong><small>agendadas</small></div>
-          <div><strong class="t-green">${mDoneRecent}</strong><small>concluídas (30 dias)</small></div>
-        </div>
-        ${mActive.length ? `<ul class="mini-list">${mActive.map((m) => `<li><b>${escapeHtml(m.placa)}</b><span>${escapeHtml(m.tipo || '')}${m.previsao_conclusao ? ` • prev. ${dateOnlyBR(m.previsao_conclusao)}` : ''}</span>${maintStatusBadge(m.status)}</li>`).join('')}</ul>` : ''}
-      </section>
-
-      <section class="panel dash-fines">
-        <div class="panel-head"><div class="panel-title"><h3>Multas informadas</h3><p>Registradas como ocorrência.</p></div></div>
-        <div class="fines-row">
-          <div><strong class="${finesOpen.length ? 't-red' : ''}">${finesOpen.length}</strong><small>em aberto</small></div>
-          <div><strong>${finesDone}</strong><small>resolvidas</small></div>
-          <button type="button" class="btn ${finesOpen.length ? 'primary' : ''}" data-tab="ocorrencias">Ver multas ${icon('arrow')}</button>
-        </div>
-      </section>
-
-      <section class="panel dash-recent">
-        <div class="panel-head"><div class="panel-title"><h3>Últimas movimentações</h3><p>Registros mais recentes.</p></div><button type="button" class="link-btn" data-tab="historico">Histórico ${icon('arrow')}</button></div>
-        ${
-          lastMoves.length
-            ? `<div class="reg-list">${lastMoves
+          pendencias.length
+            ? `<ul class="in-pendencias">${pendencias
+                .slice(0, 5)
                 .map(
-                  ({ x, acao, when, chip }) => `
-          <button type="button" class="reg-item" data-route-details="${x.id}">
-            <span class="reg-ico">${icon('car')}</span>
-            <span class="reg-main"><b>${escapeHtml(x.placa || '—')} <span class="reg-model">${escapeHtml(x.modelo || '')}</span></b><small>${acao} • ${escapeHtml(dateTimeBR(when))}</small></span>
-            <span class="reg-status">${chip}</span>
-          </button>`,
+                  (p) =>
+                    `<li><button type="button" data-tab="${p.tab}"><span><b>${escapeHtml(p.titulo)}</b><small>${escapeHtml(p.detalhe)}</small></span><em class="${p.peso ? '' : 'urgente'}">${escapeHtml(p.nota)}</em></button></li>`,
                 )
-                .join('')}</div>`
-            : `<div class="empty">Nenhuma movimentação registrada.</div>`
+                .join('')}</ul>`
+            : '<p class="gg-vazio">Nenhuma pendência no momento.</p>'
         }
       </section>
-    </div>`;
+    </div>
+    <p class="gg-creditos">Fotos dos modelos: ${window
+      .creditosDasFotos()
+      .map((f) => `<a href="${escapeHtml(f.pagina)}" target="_blank" rel="noopener">${f.modelo}, ${escapeHtml(f.autor)}, ${f.licenca}</a>`)
+      .join('; ')}.</p>`;
 }
 function movementCards(list, openOnly = false) {
   return `<div class="movement-cards">${list
@@ -5227,9 +5102,9 @@ function controlOverviewHtml() {
 function tabMovements() {
   const rows = filteredMovements();
   return `
-    ${hero('Rotas', 'Controle de saída, entrega e roteiro em um único registro.', `<button class="btn primary" data-open-manual>Registrar saída</button>`)}
+    ${hero('Rotas', 'Saídas, visitas e devoluções.', `<button class="btn primary" data-open-manual>Registrar saída</button>`)}
     <section class="panel routes-list-panel">
-      <div class="control-table-head routes-list-head"><div><span class="section-kicker">Controle de rotas</span><h3>Rotas</h3><p>Consulte os principais dados e abra uma rota para ver todos os detalhes.</p></div><span class="control-results-count">${rows.length} registro${rows.length === 1 ? '' : 's'}</span></div>
+      <p class="gg-contagem">${rows.length} ${rows.length === 1 ? 'registro' : 'registros'}</p>
       ${filtersHtml()}
       ${movementsTable(rows)}
     </section>`;
@@ -5415,7 +5290,7 @@ function signatureCardHtml(label, url, at) {
 
 function tabVehicles() {
   return `
-    ${hero('Veículos', 'Cadastro dos veículos da frota comercial. O condutor seleciona o veículo nesta lista ao registrar a saída.', `<button class="btn primary" data-new-vehicle>Cadastrar veículo</button>`)}
+    ${hero('Veículos', 'Carros disponíveis para os condutores.', `<button class="btn primary" data-new-vehicle>Cadastrar veículo</button>`)}
     ${metricsHtml()}
     <section class="panel">
       ${vehiclesTable()}
@@ -5427,7 +5302,7 @@ function vehiclesTable() {
     ${state.vehicles
       .map(
         (v) => `<tr>
-      <td><strong>${escapeHtml(v.placa)}</strong></td><td>${escapeHtml(v.modelo)}</td><td>${escapeHtml(v.ano || '—')}</td><td>${escapeHtml(v.renavam || '—')}</td><td>${escapeHtml(v.contrato || '—')}</td><td>${statusBadge(vehicleStatus(v))}</td><td>${escapeHtml(v.observacao || '—')}</td>
+      <td class="gg-celula">${fotoCarroHtml(v.modelo)}<strong>${escapeHtml(v.placa)}</strong></td><td>${escapeHtml(v.modelo)}</td><td>${escapeHtml(v.ano || '—')}</td><td>${escapeHtml(v.renavam || '—')}</td><td>${escapeHtml(v.contrato || '—')}</td><td>${statusBadge(vehicleStatus(v))}</td><td>${escapeHtml(v.observacao || '—')}</td>
       <td><div class="row-actions"><button class="icon-btn" data-history-vehicle="${escapeHtml(v.placa)}">Histórico</button><button class="icon-btn" data-edit-vehicle="${v.id}">Editar</button><button class="icon-btn" data-delete-vehicle="${v.id}">Excluir</button></div></td>
     </tr>`,
       )
@@ -5508,7 +5383,6 @@ function vehicleHistoryFiltersHtml() {
   const f = state.vehicleHistoryFilters;
   const vehicles = vehicleHistoryOptions();
   return `<section class="panel">
-    <div class="panel-head"><div class="panel-title"><h3>Filtros do histórico</h3><p>Consulte o uso completo por placa, condutor, cliente, número do uso ou ocorrência.</p></div></div>
     <form class="form-grid three">
       <div class="field"><label>Veículo / placa</label><select data-history-filter name="veiculo"><option value="todos">Todos os veículos</option>${vehicles.map(([plate, label]) => `<option value="${escapeHtml(plate)}" ${f.veiculo === plate ? 'selected' : ''}>${escapeHtml(label)}</option>`).join('')}</select></div>
       <div class="field"><label>Status</label><select data-history-filter name="status">
@@ -5528,7 +5402,6 @@ function vehicleHistoryMetricsHtml(stats) {
   return `<div class="grid-cards report-grid">
     <div class="metric"><small>Registros de uso</small><strong>${stats.total}</strong><div class="hint">histórico filtrado</div></div>
     <div class="metric"><small>Concluídos</small><strong>${stats.concluidos}</strong><div class="hint">com entrega registrada</div></div>
-    <div class="metric"><small>Em uso</small><strong>${stats.emUso}</strong><div class="hint">sem entrega finalizada</div></div>
     <div class="metric"><small>Tempo médio</small><strong>${formatDuration(stats.tempoMedio)}</strong><div class="hint">registros com saída e retorno</div></div>
     <div class="metric"><small>Ocorrências abertas</small><strong>${stats.ocorrenciasAbertas}</strong><div class="hint">${stats.ocorrencias} ocorrências no histórico</div></div>
   </div>`;
@@ -5611,7 +5484,7 @@ function tabVehicleHistory() {
   const stats = vehicleHistoryStats(movements, occurrences);
   const selected = state.vehicleHistoryFilters.veiculo;
   return `
-    ${hero('Histórico de veículos', 'Consulte o uso completo de cada carro, incluindo saídas, retornos, tempo de uso e ocorrências.', `<button class="btn primary" data-print-history>Gerar PDF do histórico</button><button class="btn" data-clear-history-filters>Limpar filtros</button>`)}
+    ${hero('Histórico', 'Saídas, retornos e ocorrências de cada carro.', `<button class="btn primary" data-print-history>Gerar PDF do histórico</button><button class="btn" data-clear-history-filters>Limpar filtros</button>`)}
     ${vehicleHistoryFiltersHtml()}
     ${vehicleHistoryMetricsHtml(stats)}
     ${selected === 'todos' ? `<section class="panel"><div class="panel-head"><div class="panel-title"><h3>Resumo por veículo</h3><p>Visão geral consolidada de todos os carros cadastrados e usados.</p></div></div>${vehicleHistorySummaryTable()}</section>` : ''}
@@ -5676,10 +5549,22 @@ function printVehicleHistory() {
     ${printVehicleHistoryOccurrences(occurrences)}`);
 }
 
+function numerosDasOcorrencias() {
+  const lista = state.occurrences || [];
+  const situacao = (o) => o.status || 'aberta';
+  const total = (nome) => lista.filter((o) => situacao(o) === nome).length;
+  const altas = lista.filter((o) => o.prioridade === 'alta' && situacao(o) !== 'resolvida').length;
+  return `<div class="grid-cards">
+    ${kpiCard({ icon: 'alert', label: 'Abertas', value: total('aberta'), sub: 'aguardando conferência' })}
+    ${kpiCard({ icon: 'clock', label: 'Em andamento', value: total('em_andamento'), sub: 'sendo tratadas' })}
+    ${kpiCard({ icon: 'alert', label: 'Prioridade alta', value: altas, sub: 'sem solução ainda' })}
+    ${kpiCard({ icon: 'check', label: 'Resolvidas', value: total('resolvida'), sub: 'no histórico' })}
+  </div>`;
+}
 function tabOccurrences() {
   return `
-    ${hero('Ocorrências do controle', 'Registre problemas, avarias, multas informadas e qualquer situação separada da entrega do veículo.', `<button class="btn primary" data-new-occurrence>Nova ocorrência</button>`)}
-    ${metricsHtml()}
+    ${hero('Ocorrências', 'Avarias, multas e problemas informados pelos condutores.', `<button class="btn primary" data-new-occurrence>Nova ocorrência</button>`)}
+    ${numerosDasOcorrencias()}
     <section class="panel">
       ${occurrencesTable()}
     </section>`;
@@ -5821,7 +5706,6 @@ function reportFiltersHtml() {
   const f = state.reportFilters;
   const { condutores, veiculos } = reportFilterOptions();
   return `<section class="panel">
-    <div class="panel-head"><div class="panel-title"><h3>Filtros do relatório</h3><p>Use os filtros abaixo e exporte apenas o que a diretoria precisa ver.</p></div></div>
     <form id="reportFilterForm" class="form-grid three">
       <div class="field"><label>Data inicial</label><input data-report-filter type="date" name="dataInicial" value="${escapeHtml(f.dataInicial)}"></div>
       <div class="field"><label>Data final</label><input data-report-filter type="date" name="dataFinal" value="${escapeHtml(f.dataFinal)}"></div>
@@ -5837,7 +5721,7 @@ function reportFiltersHtml() {
       </select></div>
       <div class="field"><label>Condutor</label><select data-report-filter name="motorista"><option value="todos">Todos</option>${condutores.map((v) => `<option value="${escapeHtml(v)}" ${f.motorista === v ? 'selected' : ''}>${escapeHtml(v)}</option>`).join('')}</select></div>
       <div class="field"><label>Veículo / placa</label><select data-report-filter name="veiculo"><option value="todos">Todos</option>${veiculos.map(([v, l]) => `<option value="${escapeHtml(v)}" ${f.veiculo === v ? 'selected' : ''}>${escapeHtml(l)}</option>`).join('')}</select></div>
-      <div class="field report-actions-field"><label>Ações</label><div class="row-actions"><button class="btn" type="button" data-clear-report-filters>Limpar filtros</button></div></div>
+      <div class="field report-actions-field"><div class="row-actions"><button class="btn" type="button" data-clear-report-filters>Limpar filtros</button></div></div>
     </form>
   </section>`;
 }
@@ -5885,7 +5769,7 @@ function tabReports() {
   const usoPorCondutor = countBy(rows, (m) => m.motorista).slice(0, 10);
   const clientes = countBy(routeStopsForReport(rows), (s) => s.cliente_nome || s.endereco).slice(0, 10);
   return `
-    ${hero('Relatórios', 'Relatório completo para acompanhamento e exportação em CSV dos registros de uso da frota comercial.', `<button class="btn primary" data-export-report-pdf>Gerar PDF</button><button class="btn" data-export-report-csv>Exportar CSV</button>`)}
+    ${hero('Relatórios', 'Filtre os usos da frota e exporte em PDF ou CSV.', `<button class="btn primary" data-export-report-pdf>Gerar PDF</button><button class="btn" data-export-report-csv>Exportar CSV</button>`)}
     ${reportFiltersHtml()}
     ${reportMetricsHtml(stats)}
     <div class="split report-split">
@@ -6102,8 +5986,7 @@ function bindTabContent() {
       render();
     };
   qsa('[data-print]').forEach((btn) => (btn.onclick = () => printType(btn.dataset.print)));
-  const openManual = qs('[data-open-manual]');
-  if (openManual) openManual.onclick = () => openManualMovementModal();
+  qsa('[data-open-manual]').forEach((btn) => (btn.onclick = () => openManualMovementModal(btn.dataset.openManual)));
   const newVehicle = qs('[data-new-vehicle]');
   if (newVehicle) newVehicle.onclick = () => openVehicleModal();
   const newOccurrence = qs('[data-new-occurrence]');
@@ -6302,7 +6185,7 @@ function bindTabContent() {
 function openModal(title, body) {
   const root = qs('#modalRoot') || document.body.appendChild(document.createElement('div'));
   root.id = 'modalRoot';
-  root.innerHTML = `<div class="modal-backdrop open"><div class="modal"><div class="modal-head"><h3>${title}</h3><button class="icon-btn" data-close-modal>✕</button></div>${body}</div></div>`;
+  root.innerHTML = `<div class="modal-backdrop open"><div class="modal"><div class="modal-head"><h3>${title}</h3><button class="icon-btn" data-close-modal aria-label="Fechar">✕</button></div>${body}</div></div>`;
   requestAnimationFrame(() => document.dispatchEvent(new CustomEvent('controle:refreshDestinationMaps')));
   setTimeout(() => document.dispatchEvent(new CustomEvent('controle:refreshDestinationMaps')), 180);
   qs('[data-close-modal]').onclick = closeModal;
@@ -6641,7 +6524,7 @@ async function deleteVehicle(id) {
     toast(userMessage(err, 'Não foi possível excluir.'));
   }
 }
-function openManualMovementModal() {
+function openManualMovementModal(veiculoId = '') {
   openModal(
     'Registrar saída manual',
     `<form id="manualMovementForm" class="form-grid">${driverWithdrawalForm()
@@ -6653,6 +6536,7 @@ function openManualMovementModal() {
       .replace('</form>', ''),
   );
   const form = qs('#manualMovementForm');
+  if (veiculoId) form.elements.veiculo_id.value = veiculoId;
   form.onsubmit = handleManualWithdrawal;
   bindDriverSelectors(form);
   bindClientPickers(form);
@@ -6842,3 +6726,16 @@ document.addEventListener('click', (ev) => {
 });
 
 init();
+
+// Menu "Mais ações": fecha com Esc ou ao tocar fora
+document.addEventListener('keydown', (e) => {
+  const menu = e.key === 'Escape' && document.querySelector('.mais-acoes[open]');
+  if (!menu) return;
+  menu.open = false;
+  menu.querySelector('summary').focus();
+});
+document.addEventListener('click', (e) => {
+  document.querySelectorAll('.mais-acoes[open]').forEach((menu) => {
+    if (!menu.contains(e.target)) menu.open = false;
+  });
+});

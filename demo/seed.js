@@ -44,11 +44,11 @@ window.DEMO_NS = 'promotor';
     var modelos = [
       ['VW Polo', 2023],
       ['VW Virtus', 2024],
-      ['Chevrolet Onix', 2023],
+      ['Fiat Cronos', 2023],
       ['Hyundai HB20', 2022],
       ['Fiat Argo', 2024],
       ['Renault Kwid', 2022],
-      ['VW Gol', 2021],
+      ['Renault Logan', 2021],
       ['Fiat Mobi', 2023],
     ];
     var veiculos = modelos.map(function (m, i) {
@@ -114,6 +114,7 @@ window.DEMO_NS = 'promotor';
         var dayKey = D.iso(dt).replace(/-/g, '');
         daily[dayKey] = (daily[dayKey] || 0) + 1;
         var saida = D.ts(d, 7 + k, D.int(0, 50));
+        if (ativo && new Date(saida) > new Date()) saida = new Date(Date.now() - (nUsos - k) * 45 * 60000).toISOString();
         var chegada = ativo ? null : D.ts(d, 15 + D.int(0, 2), D.int(0, 59));
         var semEntrega = !ativo && D.chance(0.08);
         var id = 'mov-' + (movs.length + 1);
